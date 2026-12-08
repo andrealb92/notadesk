@@ -1,0 +1,78 @@
+name: Relato de Bug
+description: Reporte um erro ou comportamento inesperado no NotaDesk.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Atenção de Segurança:** nunca anexe arquivos `.pfx`/`.p12`, senhas, chaves privadas, bancos `.db` ou XMLs/PDFs fiscais reais com dados de terceiros. Anonimize qualquer dado sensível antes de enviar.
+        > Para vulnerabilidades de segurança, utilize [GitHub Security Advisories](https://github.com/andrealb92/notadesk/security/advisories/new) em vez de abrir uma issue pública.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição do problema
+      description: Descreva de forma clara e objetiva o que aconteceu e o que você esperava que acontecesse.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Informe o passo a passo mínimo para reproduzir o erro.
+      placeholder: |
+        1. Abrir a tela de ...
+        2. Preencher ...
+        3. Clicar em ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versão do NotaDesk
+      placeholder: ex. v1.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema Operacional
+      options:
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Windows (x64)
+        - Linux (.AppImage)
+        - Linux (.deb)
+        - Compilado localmente a partir do código-fonte
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Ambiente NFS-e
+      options:
+        - Homologação (Produção Restrita)
+        - Produção
+        - Não se aplica (interface / local)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Mensagens de erro ou logs (anonimizados)
+      description: Cole a mensagem de erro ou trecho de log, removendo CNPJs/CPFs reais, chaves ou senhas.
+      render: text
+
+  - type: checkboxes
+    id: safety-check
+    attributes:
+      label: Confirmação de privacidade e segurança
+      options:
+        - label: Confirmo que NÃO anexei arquivos `.pfx`/`.p12`, senhas, bancos `.db` ou dados fiscais reais/sensíveis neste relato.
+          required: true
