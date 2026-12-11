@@ -1,6 +1,5 @@
 import { gzipSync } from 'node:zlib'
 import JSZip from 'jszip'
-// @ts-expect-error node-forge types are not installed as direct devDep
 import forge from 'node-forge'
 import { describe, expect, it, vi } from 'vitest'
 import { LocalDatabase } from '../src/main/db/client'
@@ -104,12 +103,8 @@ describe('NotaDeskService end-to-end fiscal workflow', () => {
     const fakeXml = createFakeNfseXml('1001', TEST_ACCESS_KEY)
     const fakeXmlGzip = gzipSync(Buffer.from(fakeXml, 'utf8')).toString('base64')
 
-    vi.spyOn(sefin, 'getDpsStatus').mockResolvedValueOnce(
-      makeResponse(200, { chaveAcesso: TEST_ACCESS_KEY })
-    )
-    vi.spyOn(sefin, 'getNfseByKey').mockResolvedValueOnce(
-      makeResponse(200, { nfseXmlGZipB64: fakeXmlGzip })
-    )
+    vi.spyOn(sefin, 'getDpsStatus').mockResolvedValueOnce(makeResponse(200, { chaveAcesso: TEST_ACCESS_KEY }))
+    vi.spyOn(sefin, 'getNfseByKey').mockResolvedValueOnce(makeResponse(200, { nfseXmlGZipB64: fakeXmlGzip }))
 
     const issuedNote = await service.reconcileNote(pendingNote.id)
     expect(issuedNote.status).toBe('issued')
@@ -397,17 +392,7 @@ describe('NotaDeskService end-to-end fiscal workflow', () => {
           issued_at, created_at, updated_at
         ) VALUES (?, ?, 'homologation', 'issued', 'DPS1', '../2', 1, ?, ?, 10000, 'Servico', '010701', 'Cliente', ?, '<NFSe/>', '<evento/>', ?, ?, ?, ?)`
       )
-      .run(
-        noteId,
-        emitter.id,
-        '../../etc/passwd',
-        '..\\..\\windows\\system32/evil',
-        VALID_CPF,
-        validPdf,
-        now,
-        now,
-        now
-      )
+      .run(noteId, emitter.id, '../../etc/passwd', '..\\..\\windows\\system32/evil', VALID_CPF, validPdf, now, now, now)
 
     const assertSafeFileName = (name: string): void => {
       expect(name).not.toContain('..')
@@ -445,6 +430,166 @@ describe('NotaDeskService end-to-end fiscal workflow', () => {
       const base = entry.startsWith('xml/') ? entry.slice('xml/'.length) : entry
       expect(base).not.toContain('/')
     }
+
+    vault.destroy()
+    localDb.close()
+  })
+
+  it('clears taker email with null/empty and preserves it when the field is omitted', () => {
+    const localDb = new LocalDatabase(':memory:')
+    const vault = new LocalVault(localDb.db, createMockSafeStorage())
+    const sefin = new SefinClient()
+    const { pfx, password } = generateTestPfx(`EMPRESA TESTE LTDA:${VALID_CNPJ}`)
+    const service = new NotaDeskService(localDb.db, vault, sefin)
+
+    const emitter = service.createEmitter({
+      name: 'Empresa Teste LTDA',
+      document: VALID_CNPJ,
+      cityCode: '3550308',
+      serviceItem: '010701',
+      simplesOption: '3',
+      pfxBase64: pfx.toString('base64'),
+      pfxPassword: password
+    })
+
+    const created = service.saveTaker({
+      emitterId: emitter.id,
+      name: 'Maria Silva',
+      document: VALID_CPF,
+      email: 'maria@example.com'
+    })
+    expect(created.email).toBe('maria@example.com')
+
+    const cleared = service.saveTaker({
+      id: created.id,
+      emitterId: emitter.id,
+      name: 'Maria Silva',
+      document: VALID_CPF,
+      email: null
+    })
+    expect(cleared.email).toBeNull()
+
+    const restored = service.saveTaker({
+      id: created.id,
+      emitterId: emitter.id,
+      name: 'Maria Silva',
+      document: VALID_CPF,
+      email: 'maria2@example.com'
+    })
+    expect(restored.email).toBe('maria2@example.com')
+
+    // undefined keeps the current email
+    const preserved = service.saveTaker({
+      id: created.id,
+      emitterId: emitter.id,
+      name: 'Maria Silva Atualizada',
+      document: VALID_CPF
+    })
+    expect(preserved.name).toBe('Maria Silva Atualizada')
+    expect(preserved.email).toBe('maria2@example.com')
+
+    // empty string also clears
+    const clearedByEmpty = service.saveTaker({
+      id: created.id,
+      emitterId: emitter.id,
+      name: 'Maria Silva Atualizada',
+      document: VALID_CPF,
+      email: ''
+    })
+    expect(clearedByEmpty.email).toBeNull()
+
+    // upsert by document follows the same contract
+    const upsertCleared = service.saveTaker({
+      emitterId: emitter.id,
+      name: 'Maria Silva',
+      document: VALID_CPF,
+      email: 'maria3@example.com'
+    })
+    expect(upsertCleared.id).toBe(created.id)
+    const upsertPreserved = service.saveTaker({
+      emitterId: emitter.id,
+      name: 'Maria Silva',
+      document: VALID_CPF
+    })
+    expect(upsertPreserved.email).toBe('maria3@example.com')
+
+    // creation without email stays null
+    const withoutEmail = service.saveTaker({
+      emitterId: emitter.id,
+      name: 'Joao Souza',
+      document: '11144477735'
+    })
+    expect(withoutEmail.email).toBeNull()
+
+    vault.destroy()
+    localDb.close()
+  })
+
+  it('marks note as issued when the official XML cannot be decoded and reconciles a processing note later', async () => {
+    const localDb = new LocalDatabase(':memory:')
+    const vault = new LocalVault(localDb.db, createMockSafeStorage())
+    const sefin = new SefinClient()
+    const { pfx, password } = generateTestPfx(`EMPRESA TESTE LTDA:${VALID_CNPJ}`)
+    const service = new NotaDeskService(localDb.db, vault, sefin)
+
+    const emitter = service.createEmitter({
+      name: 'Empresa Teste LTDA',
+      document: VALID_CNPJ,
+      cityCode: '3550308',
+      serviceItem: '010701',
+      simplesOption: '3',
+      pfxBase64: pfx.toString('base64'),
+      pfxPassword: password
+    })
+
+    // Authorized response with an undecodable gzip payload: must NOT look like a communication failure
+    vi.spyOn(sefin, 'postDps').mockResolvedValueOnce(
+      makeResponse(200, { chaveAcesso: TEST_ACCESS_KEY, nfseXmlGZipB64: 'nao-e-gzip-valido' })
+    )
+    const issuedWithoutXml = await service.emitNote({
+      emitterId: emitter.id,
+      takerName: 'Cliente Sem XML',
+      takerDocument: VALID_CPF,
+      serviceItem: '010701',
+      description: 'Serviço autorizado sem XML decodificável',
+      amountCents: 12345
+    })
+
+    expect(issuedWithoutXml.status).toBe('issued')
+    expect(issuedWithoutXml.accessKey).toBe(TEST_ACCESS_KEY)
+    expect(issuedWithoutXml.hasNfseXml).toBe(false)
+    expect(issuedWithoutXml.issuedAt).toBeTruthy()
+    expect(issuedWithoutXml.errorMessage).toContain('XML')
+    expect(issuedWithoutXml.errorMessage).not.toContain('Falha de comunicação')
+
+    // reconcileNote returns early for `issued` notes, so the XML is not re-fetched here
+    const unchanged = await service.reconcileNote(issuedWithoutXml.id)
+    expect(unchanged.status).toBe('issued')
+    expect(unchanged.hasNfseXml).toBe(false)
+
+    // A transient 503 keeps the note in `processing` and reconciliation fills XML/number
+    vi.spyOn(sefin, 'postDps').mockResolvedValueOnce(makeResponse(503, null))
+    const pending = await service.emitNote({
+      emitterId: emitter.id,
+      takerName: 'Cliente Pendente',
+      takerDocument: VALID_CPF,
+      serviceItem: '010701',
+      description: 'Serviço pendente para reconciliar',
+      amountCents: 54321
+    })
+    expect(pending.status).toBe('processing')
+
+    const fakeXml = createFakeNfseXml('2002', TEST_ACCESS_KEY)
+    const fakeXmlGzip = gzipSync(Buffer.from(fakeXml, 'utf8')).toString('base64')
+    vi.spyOn(sefin, 'getDpsStatus').mockResolvedValueOnce(makeResponse(200, { chaveAcesso: TEST_ACCESS_KEY }))
+    vi.spyOn(sefin, 'getNfseByKey').mockResolvedValueOnce(makeResponse(200, { nfseXmlGZipB64: fakeXmlGzip }))
+
+    const reconciled = await service.reconcileNote(pending.id)
+    expect(reconciled.status).toBe('issued')
+    expect(reconciled.accessKey).toBe(TEST_ACCESS_KEY)
+    expect(reconciled.hasNfseXml).toBe(true)
+    expect(reconciled.nfseNumber).toBe('2002')
+    expect(reconciled.errorMessage).toBeNull()
 
     vault.destroy()
     localDb.close()

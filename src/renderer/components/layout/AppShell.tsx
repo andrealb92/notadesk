@@ -1,15 +1,5 @@
 import React, { useState } from 'react'
-import {
-  Briefcase,
-  ChevronDown,
-  FilePlus2,
-  FileText,
-  Lock,
-  Plus,
-  Settings,
-  ShieldCheck,
-  Users
-} from 'lucide-react'
+import { Briefcase, ChevronDown, FilePlus2, FileText, Lock, Plus, Settings, ShieldCheck, Users } from 'lucide-react'
 import type { Emitter, VaultStatus } from '@shared/types'
 import { APP_VERSION } from '@shared/version'
 import { daysUntil, formatCpfCnpj } from '@/lib/format'
@@ -113,9 +103,7 @@ export function AppShell({
                     )}
                   >
                     <p className="text-[12px] font-medium truncate">{em.name}</p>
-                    <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">
-                      {formatCpfCnpj(em.document)}
-                    </p>
+                    <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">{formatCpfCnpj(em.document)}</p>
                   </button>
                 ))}
                 <div className="pt-1 mt-1 border-t border-[var(--border)]">

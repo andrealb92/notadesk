@@ -5,7 +5,7 @@ interface Migration {
   up: (db: DatabaseSync) => void
 }
 
-const MIGRATIONS: Migration[] = [
+export const MIGRATIONS: Migration[] = [
   {
     version: 1,
     up: (db) => {

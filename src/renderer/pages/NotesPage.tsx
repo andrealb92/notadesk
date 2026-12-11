@@ -14,14 +14,7 @@ import {
 } from 'lucide-react'
 import type { AppEnvironment, CancelJustificationCode, Emitter, FiscalNote, NoteStatus } from '@shared/types'
 import { api } from '@/lib/api'
-import {
-  currentMonthIso,
-  formatCpfCnpj,
-  formatCurrencyBrl,
-  formatDateTime,
-  formatServiceCode,
-  noteStatusMeta
-} from '@/lib/format'
+import { formatCpfCnpj, formatCurrencyBrl, formatDateTime, formatServiceCode, noteStatusMeta } from '@/lib/format'
 import {
   Badge,
   Button,
@@ -59,7 +52,7 @@ export function NotesPage({
   const [notes, setNotes] = useState<FiscalNote[]>([])
   const [status, setStatus] = useState<NoteStatus | 'all'>('all')
   const [envFilter, setEnvFilter] = useState<AppEnvironment | 'all'>(emitter.environment)
-  const [month, setMonth] = useState<string>(currentMonthIso())
+  const [month, setMonth] = useState<string>('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -90,6 +83,16 @@ export function NotesPage({
         search: search.trim() || undefined
       })
       setNotes(list)
+      setPageMessage((prev) => (prev?.type === 'err' ? null : prev))
+    } catch (err) {
+      setNotes([])
+      setPageMessage({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? `Não foi possível carregar as notas: ${err.message}`
+            : 'Não foi possível carregar as notas. Tente novamente.'
+      })
     } finally {
       setLoading(false)
     }
@@ -101,10 +104,23 @@ export function NotesPage({
 
   useEffect(() => {
     if (!initialSelectedNoteId) return
-    api.getNote(initialSelectedNoteId).then((found) => {
-      if (found) setSelectedNote(found)
-      onClearInitialSelected?.()
-    })
+    api
+      .getNote(initialSelectedNoteId)
+      .then((found) => {
+        if (found) setSelectedNote(found)
+      })
+      .catch((err: unknown) => {
+        setPageMessage({
+          type: 'err',
+          text:
+            err instanceof Error
+              ? `Não foi possível abrir a nota: ${err.message}`
+              : 'Não foi possível abrir a nota selecionada.'
+        })
+      })
+      .finally(() => {
+        onClearInitialSelected?.()
+      })
   }, [initialSelectedNoteId, onClearInitialSelected])
 
   function copyAccessKey(key: string): void {
@@ -134,9 +150,14 @@ export function NotesPage({
           text:
             res.data.status === 'issued'
               ? 'Nota confirmada e autorizada pela SEFIN Nacional.'
-              : res.data.errorMessage ?? 'Status atualizado.'
+              : (res.data.errorMessage ?? 'Status atualizado.')
         })
       }
+    } catch (err) {
+      setActionMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Não foi possível consultar a SEFIN agora. Tente novamente.'
+      })
     } finally {
       setActionBusy(null)
     }
@@ -150,6 +171,11 @@ export function NotesPage({
       if (!res.ok) {
         setActionMessage({ type: 'err', text: res.error ?? 'Falha ao abrir DANFSe.' })
       }
+    } catch (err) {
+      setActionMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Não foi possível abrir o DANFSe. Tente novamente.'
+      })
     } finally {
       setActionBusy(null)
     }
@@ -165,6 +191,11 @@ export function NotesPage({
       } else if (!res.data?.canceled) {
         setActionMessage({ type: 'ok', text: 'DANFSe (PDF) salvo com sucesso.' })
       }
+    } catch (err) {
+      setActionMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Não foi possível salvar o DANFSe. Tente novamente.'
+      })
     } finally {
       setActionBusy(null)
     }
@@ -180,6 +211,11 @@ export function NotesPage({
       } else if (!res.data?.canceled) {
         setActionMessage({ type: 'ok', text: 'XML salvo com sucesso.' })
       }
+    } catch (err) {
+      setActionMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Não foi possível salvar o XML. Tente novamente.'
+      })
     } finally {
       setActionBusy(null)
     }
@@ -209,17 +245,29 @@ export function NotesPage({
       setCancelReason('')
       await loadNotes()
       setActionMessage({ type: 'ok', text: 'Evento de cancelamento (101101) registrado na SEFIN.' })
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Não foi possível cancelar a nota agora. Tente novamente.')
     } finally {
       setActionBusy(null)
     }
   }
 
   async function handleExportZip(): Promise<void> {
-    if (!month) return
+    if (!month) {
+      setPageMessage({ type: 'err', text: 'Selecione o mês que deseja exportar.' })
+      return
+    }
+    if (envFilter === 'all') {
+      setPageMessage({
+        type: 'err',
+        text: 'Selecione Produção ou Modo Teste no filtro de ambiente para exportar o pacote.'
+      })
+      return
+    }
     setActionBusy('zip')
     setPageMessage(null)
     try {
-      const targetEnv: AppEnvironment = envFilter === 'all' ? 'production' : envFilter
+      const targetEnv: AppEnvironment = envFilter
       const res = await api.exportMonthlyZip(emitter.id, month, targetEnv)
       if (!res.ok) {
         setPageMessage({ type: 'err', text: res.error ?? 'Erro ao exportar pacote mensal.' })
@@ -229,14 +277,17 @@ export function NotesPage({
           text: `Pacote contábil (${targetEnv === 'production' ? 'Produção' : 'Modo Teste'}) exportado com ${res.data.noteCount} ${res.data.noteCount === 1 ? 'nota' : 'notas'}.`
         })
       }
+    } catch (err) {
+      setPageMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Não foi possível exportar o pacote mensal. Tente novamente.'
+      })
     } finally {
       setActionBusy(null)
     }
   }
 
-  const totalIssuedCents = notes
-    .filter((n) => n.status === 'issued')
-    .reduce((acc, n) => acc + n.amountCents, 0)
+  const totalIssuedCents = notes.filter((n) => n.status === 'issued').reduce((acc, n) => acc + n.amountCents, 0)
 
   return (
     <div className="max-w-[1160px] mx-auto px-8 py-7">
@@ -252,21 +303,35 @@ export function NotesPage({
         <div className="flex items-center gap-2">
           <Input
             type="month"
+            aria-label="Filtrar por mês"
+            title="Deixe vazio para ver todos os meses"
             className="w-[160px] tabular-nums"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
           />
           <Button
             variant="secondary"
-            disabled={!month || actionBusy === 'zip'}
+            disabled={!month || envFilter === 'all' || actionBusy === 'zip'}
             onClick={handleExportZip}
-            title="Exportar XMLs + resumo CSV do mês para a contabilidade"
+            title={
+              envFilter === 'all'
+                ? 'Selecione Produção ou Modo Teste para exportar'
+                : !month
+                  ? 'Selecione o mês para exportar'
+                  : 'Exportar XMLs + resumo CSV do mês para a contabilidade'
+            }
           >
             <Archive className="w-4 h-4" />
             {actionBusy === 'zip' ? 'Exportando...' : 'Exportar .zip'}
           </Button>
         </div>
       </div>
+
+      {envFilter === 'all' && (
+        <p className="mb-4 text-[11px] text-[var(--fg-muted)]">
+          Selecione Produção ou Modo Teste para exportar o pacote mensal.
+        </p>
+      )}
 
       {pageMessage && (
         <div
@@ -449,11 +514,7 @@ export function NotesPage({
             {/* Primary actions */}
             <div className="flex flex-wrap gap-2">
               {selectedNote.status === 'processing' && (
-                <Button
-                  size="sm"
-                  disabled={actionBusy === 'reconcile'}
-                  onClick={() => handleReconcile(selectedNote)}
-                >
+                <Button size="sm" disabled={actionBusy === 'reconcile'} onClick={() => handleReconcile(selectedNote)}>
                   <RefreshCw className={`w-3.5 h-3.5 ${actionBusy === 'reconcile' ? 'animate-spin' : ''}`} />
                   Atualizar status
                 </Button>
@@ -461,11 +522,7 @@ export function NotesPage({
 
               {selectedNote.accessKey && (
                 <>
-                  <Button
-                    size="sm"
-                    disabled={actionBusy === 'danfse'}
-                    onClick={() => handleOpenDanfse(selectedNote)}
-                  >
+                  <Button size="sm" disabled={actionBusy === 'danfse'} onClick={() => handleOpenDanfse(selectedNote)}>
                     <FileText className="w-3.5 h-3.5" />
                     {actionBusy === 'danfse' ? 'Baixando PDF...' : 'Abrir DANFSe'}
                   </Button>
@@ -636,10 +693,7 @@ export function NotesPage({
       >
         <form onSubmit={handleConfirmCancel} className="space-y-4">
           <Field label="Código de Justificativa" required>
-            <Select
-              value={cancelCode}
-              onChange={(e) => setCancelCode(e.target.value as CancelJustificationCode)}
-            >
+            <Select value={cancelCode} onChange={(e) => setCancelCode(e.target.value as CancelJustificationCode)}>
               <option value="1">1 — Erro na emissão</option>
               <option value="2">2 — Serviço não prestado</option>
               <option value="9">9 — Outros</option>

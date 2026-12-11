@@ -19,6 +19,10 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
   const [templates, setTemplates] = useState<ServiceTemplate[]>([])
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<ServiceTemplate | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<ServiceTemplate | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
   const [serviceItem, setServiceItem] = useState(emitter.serviceItem)
@@ -29,8 +33,17 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
-    const list = await api.listServiceTemplates(emitter.id)
-    setTemplates(list)
+    try {
+      const list = await api.listServiceTemplates(emitter.id)
+      setTemplates(list)
+      setLoadError(null)
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? `Não foi possível carregar os modelos: ${err.message}`
+          : 'Não foi possível carregar os modelos de serviço. Verifique se o cofre está desbloqueado.'
+      )
+    }
   }, [emitter.id])
 
   useEffect(() => {
@@ -79,14 +92,30 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
       }
       setModalOpen(false)
       await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar o modelo. Tente novamente.')
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDelete(tpl: ServiceTemplate): Promise<void> {
-    await api.deleteServiceTemplate(tpl.id)
-    await load()
+  async function handleConfirmDelete(): Promise<void> {
+    if (!pendingDelete) return
+    setDeleteError(null)
+    setDeleting(true)
+    try {
+      const res = await api.deleteServiceTemplate(pendingDelete.id)
+      if (!res.ok) {
+        setDeleteError(res.error ?? 'Erro ao excluir modelo de serviço.')
+        return
+      }
+      setPendingDelete(null)
+      await load()
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Não foi possível excluir o modelo. Tente novamente.')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -104,17 +133,29 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
         </Button>
       </div>
 
+      {loadError && templates.length > 0 && (
+        <div className="mb-4 p-3 rounded-lg border text-[12px] bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400">
+          {loadError}
+        </div>
+      )}
+
       {templates.length === 0 ? (
         <Card>
           <EmptyState
             icon={<Briefcase className="w-5 h-5" />}
-            title="Nenhum modelo de serviço"
-            description="Crie modelos para os serviços que você presta com frequência."
+            title={loadError ? 'Não foi possível carregar os modelos' : 'Nenhum modelo de serviço'}
+            description={
+              loadError
+                ? 'Verifique se o cofre está desbloqueado e tente novamente.'
+                : 'Crie modelos para os serviços que você presta com frequência.'
+            }
             action={
-              <Button size="sm" onClick={openNew}>
-                <Plus className="w-3.5 h-3.5" />
-                Criar primeiro modelo
-              </Button>
+              loadError ? undefined : (
+                <Button size="sm" onClick={openNew}>
+                  <Plus className="w-3.5 h-3.5" />
+                  Criar primeiro modelo
+                </Button>
+              )
             }
           />
         </Card>
@@ -151,7 +192,10 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
                   variant="ghost"
                   size="sm"
                   className="text-red-600 hover:text-red-700 hover:bg-red-500/10"
-                  onClick={() => handleDelete(tpl)}
+                  onClick={() => {
+                    setDeleteError(null)
+                    setPendingDelete(tpl)
+                  }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Excluir
@@ -214,6 +258,46 @@ export function ServicesPage({ emitter }: ServicesPageProps): React.ReactElement
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(pendingDelete)}
+        onClose={() => {
+          if (deleting) return
+          setPendingDelete(null)
+          setDeleteError(null)
+        }}
+        title="Excluir modelo de serviço?"
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] text-[var(--fg-secondary)] leading-relaxed">
+            Tem certeza que deseja excluir o modelo <strong className="text-[var(--fg)]">{pendingDelete?.title}</strong>
+            ? Ele deixará de aparecer no atalho de emissão. Esta ação não pode ser desfeita.
+          </p>
+
+          {deleteError && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-[12px] text-red-700 dark:text-red-400">
+              {deleteError}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={deleting}
+              onClick={() => {
+                setPendingDelete(null)
+                setDeleteError(null)
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button type="button" variant="danger" disabled={deleting} onClick={handleConfirmDelete}>
+              {deleting ? 'Excluindo...' : 'Excluir'}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   )

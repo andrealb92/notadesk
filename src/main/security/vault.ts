@@ -103,7 +103,10 @@ export class LocalVault {
       const encrypted = this.safeStorage.encryptString(b64)
       return `sys:${encrypted.toString('base64')}`
     }
-    // Fallback when OS keyring is unavailable (e.g., headless Linux without libsecret)
+    // FALLBACK INSEGURO: sem `safeStorage` (ex.: Linux headless sem libsecret/keyring), a chave
+    // mestra vai para o SQLite em texto claro sob o prefixo `plain:`. Qualquer cópia/backup do
+    // `.db` permite extrair e decifrar o certificado A1. Mantido para não quebrar esses ambientes;
+    // o status sinaliza `usingPlainFallback` para a UI alertar e recomendar a Senha Mestra.
     return `plain:${b64}`
   }
 
@@ -281,9 +284,7 @@ export class LocalVault {
 
       this.db.exec('BEGIN IMMEDIATE')
       try {
-        this.db
-          .prepare('UPDATE app_meta SET wrapped_key = ?, updated_at = ? WHERE id = 1')
-          .run(wrapped, now)
+        this.db.prepare('UPDATE app_meta SET wrapped_key = ?, updated_at = ? WHERE id = 1').run(wrapped, now)
         this.db
           .prepare(
             'UPDATE emitters SET cert_ciphertext = NULL, cert_subject = NULL, cert_valid_until = NULL, updated_at = ?'

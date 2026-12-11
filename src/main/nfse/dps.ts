@@ -180,9 +180,7 @@ export function buildNotaDeskDps(input: BuildNotaDeskDpsInput): BuiltDpsResult {
       cLocEmi: cityCode,
       prest: {
         identificador: emitterIdent,
-        ...(input.emitterMunicipalRegistration?.trim()
-          ? { IM: input.emitterMunicipalRegistration.trim() }
-          : {}),
+        ...(input.emitterMunicipalRegistration?.trim() ? { IM: input.emitterMunicipalRegistration.trim() } : {}),
         regTrib: {
           opSimpNac,
           ...(regApTribSN ? { regApTribSN } : {}),

@@ -208,7 +208,9 @@ export function Onboarding({
         return
       }
       if (res.data.fieldsFound === 0) {
-        setSampleError('Não encontramos dados fiscais reconhecíveis neste arquivo. Tente outro PDF/XML ou preencha manualmente.')
+        setSampleError(
+          'Não encontramos dados fiscais reconhecíveis neste arquivo. Tente outro PDF/XML ou preencha manualmente.'
+        )
         return
       }
       applySampleData(res.data)
@@ -252,7 +254,9 @@ export function Onboarding({
           return
         }
         if (res.data.fieldsFound === 0) {
-          setSampleError('Não encontramos dados fiscais reconhecíveis neste arquivo. Tente outro PDF/XML ou preencha manualmente.')
+          setSampleError(
+            'Não encontramos dados fiscais reconhecíveis neste arquivo. Tente outro PDF/XML ou preencha manualmente.'
+          )
           return
         }
         applySampleData(res.data)
@@ -412,9 +416,7 @@ export function Onboarding({
                     <GlobeLock className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">
-                      Conexão direta com a Receita Federal
-                    </h2>
+                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">Conexão direta com a Receita Federal</h2>
                     <p className="text-[12px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
                       Sua máquina fala diretamente com a SEFIN Nacional e o ADN via mTLS usando seu próprio certificado
                       A1.
@@ -427,9 +429,7 @@ export function Onboarding({
                     <HardDrive className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">
-                      Certificado cifrado no cofre local
-                    </h2>
+                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">Certificado cifrado no cofre local</h2>
                     <p className="text-[12px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
                       Seu arquivo .pfx e a senha são cifrados com AES-256-GCM e protegidos pelo cofre nativo do sistema
                       operacional.
@@ -442,9 +442,7 @@ export function Onboarding({
                     <FlaskConical className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">
-                      Comece em Modo Teste sem risco
-                    </h2>
+                    <h2 className="text-[13px] font-semibold text-[var(--fg)]">Comece em Modo Teste sem risco</h2>
                     <p className="text-[12px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
                       Todo emissor inicia em Homologação para você testar tudo com calma antes de ativar Produção.
                     </p>
@@ -593,8 +591,8 @@ export function Onboarding({
                 )}
 
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  A senha nunca é enviada pela internet e fica cifrada no cofre local.
+                  <ShieldCheck className="w-3.5 h-3.5" />A senha nunca é enviada pela internet e fica cifrada no cofre
+                  local.
                 </div>
               </div>
 
@@ -694,8 +692,8 @@ export function Onboarding({
                 <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-[12px] text-[var(--fg-secondary)]">
                   <Sparkles className="w-4 h-4 shrink-0 text-[var(--fg)]" />
                   <span>
-                    Dados importados de <strong className="font-medium text-[var(--fg)]">{sampleNote.fileName}</strong> —
-                    você pode ajustar qualquer campo.
+                    Dados importados de <strong className="font-medium text-[var(--fg)]">{sampleNote.fileName}</strong>{' '}
+                    — você pode ajustar qualquer campo.
                   </span>
                 </div>
               )}
@@ -784,17 +782,15 @@ export function Onboarding({
                 <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-[12px] text-[var(--fg-secondary)]">
                   <Sparkles className="w-4 h-4 shrink-0 text-[var(--fg)]" />
                   <span>
-                    Preenchido a partir de <strong className="font-medium text-[var(--fg)]">{sampleNote.fileName}</strong>{' '}
-                    (campos opcionais vazios não constavam na nota).
+                    Preenchido a partir de{' '}
+                    <strong className="font-medium text-[var(--fg)]">{sampleNote.fileName}</strong> (campos opcionais
+                    vazios não constavam na nota).
                   </span>
                 </div>
               )}
 
               <Field label="Situação no Simples Nacional" required>
-                <Select
-                  value={simplesOption}
-                  onChange={(e) => setSimplesOption(e.target.value as SimplesOption)}
-                >
+                <Select value={simplesOption} onChange={(e) => setSimplesOption(e.target.value as SimplesOption)}>
                   <option value="3">Simples Nacional (ME / EPP)</option>
                   <option value="2">MEI (Microempreendedor Individual)</option>
                   <option value="1">Não Optante (Lucro Presumido / Real / PF)</option>

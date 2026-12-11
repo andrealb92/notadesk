@@ -62,10 +62,18 @@ export function EmitPage({
   useEffect(() => {
     setServiceItem(emitter.serviceItem)
     setMunicipalTaxCode(emitter.municipalTaxCode ?? '')
-    Promise.all([api.listTakers(emitter.id), api.listServiceTemplates(emitter.id)]).then(([t, s]) => {
-      setTakers(t)
-      setTemplates(s)
-    })
+    Promise.all([api.listTakers(emitter.id), api.listServiceTemplates(emitter.id)])
+      .then(([t, s]) => {
+        setTakers(t)
+        setTemplates(s)
+      })
+      .catch((err: unknown) => {
+        setError(
+          err instanceof Error
+            ? `Não foi possível carregar tomadores e modelos: ${err.message}`
+            : 'Não foi possível carregar tomadores e modelos de serviço.'
+        )
+      })
   }, [emitter.id, emitter.serviceItem, emitter.municipalTaxCode])
 
   useEffect(() => {
@@ -163,8 +171,19 @@ export function EmitPage({
       }
       // Refresh takers list if saved
       if (saveTaker) {
-        api.listTakers(emitter.id).then(setTakers)
+        api
+          .listTakers(emitter.id)
+          .then(setTakers)
+          .catch(() => {
+            // Silencioso: falhar aqui não deve sobrescrever o resultado da emissão.
+          })
       }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Não foi possível emitir a nota: ${err.message}`
+          : 'Não foi possível emitir a nota. Verifique se o cofre está desbloqueado e tente novamente.'
+      )
     } finally {
       setSubmitting(false)
     }

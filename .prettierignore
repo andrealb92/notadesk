@@ -1,0 +1,6 @@
+out
+release
+node_modules
+coverage
+package-lock.json
+*.tsbuildinfo

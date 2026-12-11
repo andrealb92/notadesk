@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Hook de pré-commit: bloqueia certificados, bancos, dados fiscais e segredos.
+# Instalado automaticamente por `npm install` (script prepare) via core.hooksPath.
+# Bypass consciente: git commit --no-verify (não use em dado sensível).
+
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+bash scripts/audit-public-repo.sh staged
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner
+else
+  echo "aviso: gitleaks não encontrado; varredura de segredos do hook limitada ao script de auditoria." >&2
+fi

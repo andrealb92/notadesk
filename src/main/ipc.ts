@@ -2,10 +2,12 @@ import {
   chmodSync,
   closeSync,
   copyFileSync,
+  fsyncSync,
   mkdirSync,
   openSync,
   readFileSync,
   readSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync
@@ -141,7 +143,10 @@ const emitNoteSchema = z.object({
   municipalTaxCode: z.string().max(30).nullable().optional(),
   description: z.string().min(3).max(2000),
   amountCents: z.number().int().positive(),
-  competenceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+  competenceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
 })
 
 const cancelNoteSchema = z.object({
@@ -165,9 +170,9 @@ export function registerIpcHandlers(deps: {
   database: LocalDatabase
   vault: LocalVault
   service: NotaDeskService
-  onDatabaseRestored: () => void
+  restartApplication: () => void
 }): void {
-  const { getWindow, database, vault, service, onDatabaseRestored } = deps
+  const { getWindow, database, vault, service, restartApplication } = deps
 
   function requireUnlocked(): void {
     if (vault.isLocked()) {
@@ -213,9 +218,7 @@ export function registerIpcHandlers(deps: {
     })
   )
 
-  handleTrusted('vault:recover-system-key', () =>
-    safeInvoke(() => vault.recoverFromUnreadableSystemKey())
-  )
+  handleTrusted('vault:recover-system-key', () => safeInvoke(() => vault.recoverFromUnreadableSystemKey()))
 
   handleTrusted('app:update-settings', (_e, raw: unknown) => {
     const parsed = z
@@ -552,7 +555,10 @@ export function registerIpcHandlers(deps: {
     safeInvoke(async () => {
       requireUnlocked()
       const id = z.string().min(1).parse(emitterId)
-      const m = z.string().regex(/^\d{4}-\d{2}$/).parse(month)
+      const m = z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .parse(month)
       const env = environmentSchema.optional().parse(environment) ?? 'production'
       const { buffer, defaultFileName, noteCount } = await service.generateMonthlyZip(id, m, env)
       const win = getWindow()
@@ -640,18 +646,35 @@ export function registerIpcHandlers(deps: {
         if (err instanceof Error && err.message === 'O arquivo selecionado não é um backup válido do NotaDesk.') {
           throw err
         }
-        throw new Error('O arquivo selecionado não é um backup válido do NotaDesk.')
+        throw new Error('O arquivo selecionado não é um backup válido do NotaDesk.', { cause: err })
       } finally {
         probeDb?.close()
       }
 
-      database.close()
+      // Prepare and verify a copy next to the database before touching the live connection.
       const restoreBackupPath = `${database.filePath}.restore-bak`
-      copyFileSync(database.filePath, restoreBackupPath)
+      const restoreNewPath = `${database.filePath}.restore-new`
+      let closeAttempted = false
       try {
+        database.checkpoint()
+        copyFileSync(database.filePath, restoreBackupPath)
+        copyFileSync(sourcePath, restoreNewPath)
+        try {
+          const newFd = openSync(restoreNewPath, 'r+')
+          try {
+            fsyncSync(newFd)
+          } finally {
+            closeSync(newFd)
+          }
+        } catch {
+          // Best-effort durability: the copy is already on disk.
+        }
+
+        closeAttempted = true
+        database.close()
         rmSync(`${database.filePath}-wal`, { force: true })
         rmSync(`${database.filePath}-shm`, { force: true })
-        copyFileSync(sourcePath, database.filePath)
+        renameSync(restoreNewPath, database.filePath)
         if (process.platform !== 'win32') {
           try {
             chmodSync(database.filePath, 0o600)
@@ -659,17 +682,48 @@ export function registerIpcHandlers(deps: {
             // Ignore permission errors on exotic filesystems
           }
         }
-        rmSync(restoreBackupPath, { force: true })
       } catch (err) {
+        if (!closeAttempted) {
+          try {
+            rmSync(restoreNewPath, { force: true })
+            rmSync(restoreBackupPath, { force: true })
+          } catch {
+            // Best-effort cleanup; the live database connection is still intact.
+          }
+          throw err
+        }
+
         try {
           copyFileSync(restoreBackupPath, database.filePath)
-          rmSync(restoreBackupPath, { force: true })
+          if (process.platform !== 'win32') {
+            try {
+              chmodSync(database.filePath, 0o600)
+            } catch {
+              // Ignore permission errors on exotic filesystems
+            }
+          }
         } catch {
           // Best-effort rollback
         }
-        throw err
+        try {
+          rmSync(restoreNewPath, { force: true })
+          rmSync(restoreBackupPath, { force: true })
+        } catch {
+          // Best-effort cleanup
+        }
+        restartApplication()
+        throw new Error(
+          'A restauração do backup falhou depois de fechar o banco. O NotaDesk será reiniciado com os dados anteriores.',
+          { cause: err }
+        )
       }
-      onDatabaseRestored()
+
+      try {
+        rmSync(restoreBackupPath, { force: true })
+      } catch {
+        // Ignore cleanup errors after a successful restore
+      }
+      restartApplication()
       return { filePath: sourcePath }
     })
   )

@@ -12,10 +12,7 @@ import { ServicesPage } from '@/pages/ServicesPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TakersPage } from '@/pages/TakersPage'
 
-class AppErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; message: string }
-> {
+class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; message: string }> {
   constructor(props: { children: React.ReactNode }) {
     super(props)
     this.state = { hasError: false, message: '' }
@@ -113,8 +110,11 @@ function AppInner(): React.ReactElement {
     return unsubscribe
   }, [])
 
+  const vaultMode = vaultStatus?.mode
+  const vaultLocked = vaultStatus?.locked
+
   useEffect(() => {
-    if (!vaultStatus || vaultStatus.mode !== 'passphrase' || vaultStatus.locked) return
+    if (vaultMode !== 'passphrase' || vaultLocked) return
     const handleActivity = (): void => {
       const now = Date.now()
       if (now - lastTouchRef.current >= 15_000) {
@@ -128,7 +128,7 @@ function AppInner(): React.ReactElement {
       window.removeEventListener('pointerdown', handleActivity)
       window.removeEventListener('keydown', handleActivity)
     }
-  }, [vaultStatus?.mode, vaultStatus?.locked])
+  }, [vaultMode, vaultLocked])
 
   useEffect(() => {
     if (vaultStatus) {
@@ -181,9 +181,7 @@ function AppInner(): React.ReactElement {
             apenas reimportar seu certificado digital A1 nas Configurações.
           </div>
 
-          {recoverError && (
-            <p className="mt-3 text-[12px] text-red-600 dark:text-red-400">{recoverError}</p>
-          )}
+          {recoverError && <p className="mt-3 text-[12px] text-red-600 dark:text-red-400">{recoverError}</p>}
 
           <Button size="lg" className="mt-6 w-full" disabled={recovering} onClick={() => void handleRecoverVault()}>
             {recovering ? 'Reinicializando cofre local...' : 'Reinicializar cofre local'}

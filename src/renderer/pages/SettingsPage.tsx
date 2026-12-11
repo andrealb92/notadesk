@@ -13,14 +13,7 @@ import {
   Upload,
   Wifi
 } from 'lucide-react'
-import type {
-  AppTheme,
-  ConnectionTestResult,
-  Emitter,
-  SimplesOption,
-  SimplesRegime,
-  VaultStatus
-} from '@shared/types'
+import type { AppTheme, ConnectionTestResult, Emitter, SimplesOption, SimplesRegime, VaultStatus } from '@shared/types'
 import { api } from '@/lib/api'
 import { daysUntil, digitsOnly, formatCpfCnpj, formatDateShort } from '@/lib/format'
 import { Button, Card, Field, Input, Modal, Select } from '@/components/ui/primitives'
@@ -501,8 +494,8 @@ export function SettingsPage({
           <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[12px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              Nenhum certificado digital A1 está carregado para este emissor. Importe seu arquivo{' '}
-              <strong>.pfx</strong> ou <strong>.p12</strong> abaixo antes de emitir notas fiscais.
+              Nenhum certificado digital A1 está carregado para este emissor. Importe seu arquivo <strong>.pfx</strong>{' '}
+              ou <strong>.p12</strong> abaixo antes de emitir notas fiscais.
             </span>
           </div>
         )}
@@ -520,7 +513,11 @@ export function SettingsPage({
           </div>
           <Button variant="secondary" disabled={replacingCert} onClick={handleReplaceCertificate}>
             <FileKey2 className="w-4 h-4" />
-            {replacingCert ? 'Validando...' : emitter.hasCertificate ? 'Substituir certificado' : 'Importar certificado'}
+            {replacingCert
+              ? 'Validando...'
+              : emitter.hasCertificate
+                ? 'Substituir certificado'
+                : 'Importar certificado'}
           </Button>
         </div>
 
@@ -545,7 +542,9 @@ export function SettingsPage({
               <p className="text-[12px] text-[var(--fg-muted)] mt-0.5">
                 {vaultStatus.mode === 'passphrase'
                   ? 'Protegido por Senha Mestra (scrypt + AES-256-GCM) com bloqueio automático.'
-                  : 'Protegido automaticamente pelo cofre nativo do sistema operacional (AES-256-GCM).'}
+                  : vaultStatus.usingPlainFallback
+                    ? 'Sem cofre do sistema operacional: a chave mestra fica sem criptografia no banco local.'
+                    : 'Protegido automaticamente pelo cofre nativo do sistema operacional (AES-256-GCM).'}
               </p>
             </div>
           </div>
@@ -566,8 +565,11 @@ export function SettingsPage({
           <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[12px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              O cofre nativo do sistema operacional não está disponível neste ambiente. Recomendamos fortemente{' '}
-              <strong>ativar uma Senha Mestra</strong> para proteger seu certificado A1 em repouso.
+              O cofre do sistema operacional não está disponível, então a chave mestra está sendo guardada{' '}
+              <strong>sem criptografia</strong> no banco local (<code className="text-[11px]">plain:</code>). Qualquer
+              cópia ou backup do arquivo <code className="text-[11px]">.db</code> permite extrair o certificado A1.{' '}
+              <strong>Ative a Senha Mestra</strong> ou instale/habilite o <code className="text-[11px]">libsecret</code>{' '}
+              para evitar isso.
             </span>
           </div>
         )}
@@ -733,12 +735,7 @@ export function SettingsPage({
           </Field>
           {passModalMode === 'enable' && (
             <Field label="Confirmar senha mestra" required>
-              <Input
-                type="password"
-                value={passConfirm}
-                onChange={(e) => setPassConfirm(e.target.value)}
-                required
-              />
+              <Input type="password" value={passConfirm} onChange={(e) => setPassConfirm(e.target.value)} required />
             </Field>
           )}
           {vaultError && <p className="text-[12px] text-red-600 dark:text-red-400">{vaultError}</p>}

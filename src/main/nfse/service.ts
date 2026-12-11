@@ -30,6 +30,10 @@ import { decodeXmlGzipBase64, SefinClient } from './sefin'
 
 const RECONCILE_404_WINDOW_MS = 15 * 60 * 1000
 
+// SQLite não tem noção de fuso horário: os filtros de mês usam uma janela fixa
+// de -3 horas assumindo horário de Brasília, sem depender do fuso da máquina.
+const BRAZIL_UTC_OFFSET_SQL = '-3 hours'
+
 interface EmitterRow {
   id: string
   name: string
@@ -213,6 +217,14 @@ function validateCityCodeDigits(raw: string): string {
   return digits
 }
 
+/**
+ * E-mail do tomador: `undefined` mantém o valor atual, `null` ou string vazia limpam.
+ */
+function resolveTakerEmail(email: string | null | undefined, current: string | null): string | null {
+  if (email === undefined) return current
+  return email?.trim() || null
+}
+
 function sanitizeFileToken(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'arquivo'
 }
@@ -262,8 +274,7 @@ export class NotaDeskService {
 
   private getEmitterRow(emitterId: string): EmitterRow {
     const row = this.db.prepare('SELECT * FROM emitters WHERE id = ?').get(emitterId) as unknown as
-      | EmitterRow
-      | undefined
+      EmitterRow | undefined
     if (!row) throw new Error('Emissor não encontrado.')
     return row
   }
@@ -335,7 +346,7 @@ export class NotaDeskService {
     const nextSimples = input.simplesOption ?? current.simples_option
     const nextRegime =
       nextSimples === '3'
-        ? (input.simplesRegime !== undefined ? input.simplesRegime : current.simples_regime) ?? '1'
+        ? ((input.simplesRegime !== undefined ? input.simplesRegime : current.simples_regime) ?? '1')
         : null
     const nextCity = input.cityCode ? validateCityCodeDigits(input.cityCode) : current.city_code
     const nextService = input.serviceItem ? validateServiceItemDigits(input.serviceItem) : current.service_item
@@ -368,9 +379,7 @@ export class NotaDeskService {
           ? input.municipalRegistration?.trim() || null
           : current.municipal_registration,
         nextService,
-        input.municipalTaxCode !== undefined
-          ? input.municipalTaxCode?.trim() || null
-          : current.municipal_tax_code,
+        input.municipalTaxCode !== undefined ? input.municipalTaxCode?.trim() || null : current.municipal_tax_code,
         input.issRate !== undefined ? input.issRate : current.iss_rate,
         nextSimples,
         nextRegime,
@@ -437,14 +446,15 @@ export class NotaDeskService {
     const cleanDoc = validateDocumentDigits(input.document, 'tomador')
 
     if (input.id) {
-      const result = this.db
-        .prepare(
-          `UPDATE takers SET name = ?, document = ?, email = ?, updated_at = ? WHERE id = ? AND emitter_id = ?`
-        )
-        .run(input.name.trim(), cleanDoc, input.email?.trim() || null, now, input.id, input.emitterId)
-      if (result.changes === 0) {
+      const current = this.db
+        .prepare('SELECT * FROM takers WHERE id = ? AND emitter_id = ?')
+        .get(input.id, input.emitterId) as unknown as TakerRow | undefined
+      if (!current) {
         throw new Error('Tomador não encontrado.')
       }
+      this.db
+        .prepare(`UPDATE takers SET name = ?, document = ?, email = ?, updated_at = ? WHERE id = ? AND emitter_id = ?`)
+        .run(input.name.trim(), cleanDoc, resolveTakerEmail(input.email, current.email), now, input.id, input.emitterId)
       const row = this.db.prepare('SELECT * FROM takers WHERE id = ?').get(input.id) as unknown as TakerRow | undefined
       if (!row) throw new Error('Tomador não encontrado.')
       return mapTaker(row)
@@ -457,7 +467,7 @@ export class NotaDeskService {
     if (existing) {
       this.db
         .prepare('UPDATE takers SET name = ?, email = ?, updated_at = ? WHERE id = ?')
-        .run(input.name.trim(), input.email?.trim() || existing.email, now, existing.id)
+        .run(input.name.trim(), resolveTakerEmail(input.email, existing.email), now, existing.id)
       const updated = this.db.prepare('SELECT * FROM takers WHERE id = ?').get(existing.id) as unknown as TakerRow
       return mapTaker(updated)
     }
@@ -512,8 +522,7 @@ export class NotaDeskService {
         throw new Error('Modelo de serviço não encontrado.')
       }
       const row = this.db.prepare('SELECT * FROM service_templates WHERE id = ?').get(input.id) as unknown as
-        | ServiceTemplateRow
-        | undefined
+        ServiceTemplateRow | undefined
       if (!row) throw new Error('Modelo de serviço não encontrado.')
       return mapTemplate(row)
     }
@@ -537,8 +546,7 @@ export class NotaDeskService {
         now
       )
 
-    const row = this.db.prepare('SELECT * FROM service_templates WHERE id = ?').get(id) as unknown as
-      | ServiceTemplateRow
+    const row = this.db.prepare('SELECT * FROM service_templates WHERE id = ?').get(id) as unknown as ServiceTemplateRow
     return mapTemplate(row)
   }
 
@@ -561,12 +569,15 @@ export class NotaDeskService {
       params.push(filter.environment)
     }
     if (filter.month && /^\d{4}-\d{2}$/.test(filter.month)) {
-      clauses.push("strftime('%Y-%m', datetime(COALESCE(issued_at, created_at), '-3 hours')) = ?")
+      // Recorte do mês em horário de Brasília (UTC-3 fixo, ver BRAZIL_UTC_OFFSET_SQL).
+      clauses.push(`strftime('%Y-%m', datetime(COALESCE(issued_at, created_at), '${BRAZIL_UTC_OFFSET_SQL}')) = ?`)
       params.push(filter.month)
     }
     if (filter.search && filter.search.trim()) {
       const q = `%${filter.search.trim()}%`
-      clauses.push('(taker_name LIKE ? OR taker_document LIKE ? OR nfse_number LIKE ? OR description LIKE ? OR access_key LIKE ?)')
+      clauses.push(
+        '(taker_name LIKE ? OR taker_document LIKE ? OR nfse_number LIKE ? OR description LIKE ? OR access_key LIKE ?)'
+      )
       params.push(q, q, q, q, q)
     }
 
@@ -577,15 +588,13 @@ export class NotaDeskService {
 
   public getNote(noteId: string): FiscalNote | null {
     const row = this.db.prepare('SELECT * FROM fiscal_notes WHERE id = ?').get(noteId) as unknown as
-      | FiscalNoteRow
-      | undefined
+      FiscalNoteRow | undefined
     return row ? mapNote(row) : null
   }
 
   private getNoteRow(noteId: string): FiscalNoteRow {
     const row = this.db.prepare('SELECT * FROM fiscal_notes WHERE id = ?').get(noteId) as unknown as
-      | FiscalNoteRow
-      | undefined
+      FiscalNoteRow | undefined
     if (!row) throw new Error('Nota fiscal não encontrada.')
     return row
   }
@@ -703,19 +712,36 @@ export class NotaDeskService {
       const outcome = classifyEmissionResponse(response.statusCode, response.json, response.bodyText)
 
       if (outcome.kind === 'issued') {
-        const nfseXml = outcome.nfseXmlGZipB64 ? decodeXmlGzipBase64(outcome.nfseXmlGZipB64) : null
-        const meta = nfseXml ? extractNfseMetadata(nfseXml) : { nfseNumber: null, accessKey: null }
+        // O XML oficial pode vir corrompido: já temos a autorização (chave), então não
+        // podemos classificar isso como falha de comunicação. Marca como `issued` e
+        // deixa o download do XML para "Atualizar status".
+        let nfseXml: string | null = null
+        let meta: { nfseNumber: string | null; accessKey: string | null } = { nfseNumber: null, accessKey: null }
+        let xmlDecodeFailed = false
+
+        if (outcome.nfseXmlGZipB64) {
+          try {
+            nfseXml = decodeXmlGzipBase64(outcome.nfseXmlGZipB64)
+            meta = extractNfseMetadata(nfseXml)
+          } catch {
+            xmlDecodeFailed = true
+          }
+        }
+
         const accessKey = outcome.accessKey ?? meta.accessKey
         const issuedNow = new Date().toISOString()
+        const issuedError = xmlDecodeFailed
+          ? 'Nota autorizada, mas o XML oficial ainda não pôde ser decodificado. Use "Atualizar status" para baixar novamente.'
+          : null
 
         this.db
           .prepare(
             `UPDATE fiscal_notes
-             SET status = 'issued', nfse_number = ?, access_key = ?, nfse_xml = ?, error_message = NULL,
+             SET status = 'issued', nfse_number = ?, access_key = ?, nfse_xml = ?, error_message = ?,
                  issued_at = ?, updated_at = ?
              WHERE id = ?`
           )
-          .run(meta.nfseNumber, accessKey, nfseXml, issuedNow, issuedNow, noteId)
+          .run(meta.nfseNumber, accessKey, nfseXml, issuedError, issuedNow, issuedNow, noteId)
       } else if (outcome.kind === 'rejected') {
         this.db
           .prepare(`UPDATE fiscal_notes SET status = 'rejected', error_message = ?, updated_at = ? WHERE id = ?`)
@@ -968,7 +994,7 @@ export class NotaDeskService {
          FROM fiscal_notes
          WHERE emitter_id = ?
            AND environment = ?
-           AND strftime('%Y-%m', datetime(COALESCE(issued_at, created_at), '-3 hours')) = ?
+           AND strftime('%Y-%m', datetime(COALESCE(issued_at, created_at), '${BRAZIL_UTC_OFFSET_SQL}')) = ?
            AND status IN ('issued', 'canceled')
          ORDER BY created_at ASC`
       )

@@ -22,8 +22,7 @@ export function Button({
 
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary: 'bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]',
-    secondary:
-      'bg-[var(--bg)] text-[var(--fg)] border border-[var(--border-strong)] hover:bg-[var(--bg-muted)]',
+    secondary: 'bg-[var(--bg)] text-[var(--fg)] border border-[var(--border-strong)] hover:bg-[var(--bg-muted)]',
     ghost: 'bg-transparent text-[var(--fg-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg)]',
     danger: 'bg-red-600 text-white hover:bg-red-700'
   }
@@ -97,32 +96,11 @@ export function Textarea({
   )
 }
 
-export function Card({
-  className,
-  children
-}: {
-  className?: string
-  children: React.ReactNode
-}): React.ReactElement {
-  return (
-    <div
-      className={cn(
-        'rounded-xl border border-[var(--border)] bg-[var(--bg)]',
-        className
-      )}
-    >
-      {children}
-    </div>
-  )
+export function Card({ className, children }: { className?: string; children: React.ReactNode }): React.ReactElement {
+  return <div className={cn('rounded-xl border border-[var(--border)] bg-[var(--bg)]', className)}>{children}</div>
 }
 
-export function Badge({
-  className,
-  children
-}: {
-  className?: string
-  children: React.ReactNode
-}): React.ReactElement {
+export function Badge({ className, children }: { className?: string; children: React.ReactNode }): React.ReactElement {
   return (
     <span
       className={cn(
@@ -163,7 +141,12 @@ export function Modal({
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cn(

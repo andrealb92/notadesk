@@ -2,24 +2,56 @@ node_modules/
 out/
 dist/
 release/
+coverage/
+
+# Banco local e backups (contém notas, tomadores e certificado cifrado)
 *.db
 *.db-wal
 *.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
+*.sql
+*.dump
+*.bak
+
+# Certificados e chaves privadas (NUNCA versionar)
 *.pfx
 *.p12
 *.pem
 *.key
 *.crt
-.DS_Store
-*.log
-*.tsbuildinfo
+*.cer
+*.p7b
+
+# Segredos e configuração local
 .env
 .env.local
 .env.*
-coverage/
+!.env.example
+
+# Dados fiscais exportados pelo próprio app
+NFSe_*
+DANFSe_*
+NotaDesk_*.zip
+resumo_*.csv
+tmp-danfse/
+
+# Artefatos de build e release
+*.dmg
+*.exe
+*.msi
+*.AppImage
+*.deb
+*.rpm
+*.blockmap
 *.zip
+*.tsbuildinfo
+*.log
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
 .vscode/
 .idea/
-Thumbs.db

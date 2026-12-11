@@ -17,10 +17,7 @@ function nextLineAfter(text: string, labelPattern: RegExp): string | null {
 
 export function parseSampleNoteFromXml(xml: string): ImportedEmitterSample {
   // Isolate prest/emit block when possible so we don't grab taker data
-  const prestBlock =
-    xml.match(/<prest>([\s\S]*?)<\/prest>/i)?.[1] ??
-    xml.match(/<emit>([\s\S]*?)<\/emit>/i)?.[1] ??
-    xml
+  const prestBlock = xml.match(/<prest>([\s\S]*?)<\/prest>/i)?.[1] ?? xml.match(/<emit>([\s\S]*?)<\/emit>/i)?.[1] ?? xml
 
   const name = cleanValue(
     prestBlock.match(/<xNome>([^<]+)<\/xNome>/i)?.[1] ?? xml.match(/<emit>[\s\S]*?<xNome>([^<]+)<\/xNome>/i)?.[1]
@@ -42,8 +39,7 @@ export function parseSampleNoteFromXml(xml: string): ImportedEmitterSample {
     rawOpSimp === '1' || rawOpSimp === '2' || rawOpSimp === '3' ? rawOpSimp : null
 
   const rawRegAp = xml.match(/<regApTribSN>([123])<\/regApTribSN>/i)?.[1]
-  const simplesRegime: SimplesRegime | null =
-    rawRegAp === '1' || rawRegAp === '2' || rawRegAp === '3' ? rawRegAp : null
+  const simplesRegime: SimplesRegime | null = rawRegAp === '1' || rawRegAp === '2' || rawRegAp === '3' ? rawRegAp : null
 
   const serviceItemRaw = xml.match(/<cTribNac>([^<]+)<\/cTribNac>/i)?.[1]
   const serviceItem = serviceItemRaw ? serviceItemRaw.replace(/\D/g, '').slice(0, 6) : null
@@ -54,14 +50,9 @@ export function parseSampleNoteFromXml(xml: string): ImportedEmitterSample {
   const parsedRate = rateRaw ? parseFloat(rateRaw.replace(',', '.')) : null
   const issRate = parsedRate !== null && !Number.isNaN(parsedRate) && parsedRate > 0 ? parsedRate : null
 
-  const fieldsFound = [
-    cityCode,
-    municipalRegistration,
-    simplesOption,
-    serviceItem,
-    municipalTaxCode,
-    issRate
-  ].filter((v) => v !== null).length
+  const fieldsFound = [cityCode, municipalRegistration, simplesOption, serviceItem, municipalTaxCode, issRate].filter(
+    (v) => v !== null
+  ).length
 
   return {
     sourceType: 'xml',
@@ -166,14 +157,9 @@ export function parseSampleNoteFromPdfText(rawText: string): ImportedEmitterSamp
     }
   }
 
-  const fieldsFound = [
-    cityCode,
-    municipalRegistration,
-    simplesOption,
-    serviceItem,
-    municipalTaxCode,
-    issRate
-  ].filter((v) => v !== null).length
+  const fieldsFound = [cityCode, municipalRegistration, simplesOption, serviceItem, municipalTaxCode, issRate].filter(
+    (v) => v !== null
+  ).length
 
   return {
     sourceType: 'pdf',

@@ -2,10 +2,10 @@
 
 ## Versões Suportadas
 
-| Versão | Suportada |
-| ------ | --------- |
-| `1.x`  | ✅ Sim    |
-| `< 1.0` | ❌ Não   |
+| Versão  | Suportada |
+| ------- | --------- |
+| `1.x`   | ✅ Sim    |
+| `< 1.0` | ❌ Não    |
 
 ## Reportando uma Vulnerabilidade
 
@@ -30,3 +30,7 @@ Faremos o possível para responder em até 72 horas e coordenar a correção ant
 - Processo principal do Electron (`src/main`), preload (`src/preload`) e validação de IPC;
 - Cofre local, criptografia em repouso (`src/main/security/vault.ts`) e permissões de banco/arquivos temporários;
 - Comunicação mTLS com a SEFIN Nacional / ADN e tratamento de XML/PDF/CSV.
+
+### Limitações conhecidas
+
+- A proteção em repouso do certificado A1 depende do keyring do sistema operacional (Keychain / DPAPI / Secret Service) ou da **Senha Mestra**. No fallback `plain:` (sem keyring), a chave mestra fica sem criptografia no SQLite: trate o arquivo `.db` como material sensível e não compartilhe backups sem antes ativar a Senha Mestra.

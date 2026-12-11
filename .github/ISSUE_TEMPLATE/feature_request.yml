@@ -1,13 +1,13 @@
 name: Sugestão de Recurso
 description: Proponha uma melhoria ou nova funcionalidade para o NotaDesk.
-title: "[Feature]: "
-labels: ["enhancement"]
+title: '[Feature]: '
+labels: ['enhancement']
 body:
   - type: textarea
     id: problem
     attributes:
       label: Qual problema ou necessidade isso resolve?
-      description: "Descreva o cenário de uso ou limitação atual (ex.: regra municipal, fluxo contábil, usabilidade)."
+      description: 'Descreva o cenário de uso ou limitação atual (ex.: regra municipal, fluxo contábil, usabilidade).'
     validations:
       required: true
 

@@ -227,10 +227,7 @@ export class SefinClient {
     })
   }
 
-  public async testConnection(
-    environment: AppEnvironment,
-    certificate: A1Certificate
-  ): Promise<ConnectionTestResult> {
+  public async testConnection(environment: AppEnvironment, certificate: A1Certificate): Promise<ConnectionTestResult> {
     const started = Date.now()
     const { sefinHost } = ENDPOINTS[environment]
     try {

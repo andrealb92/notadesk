@@ -9,11 +9,11 @@ directories:
 files:
   - out/**/*
   - package.json
-  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
-  - "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}"
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
+  - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
 
 asarUnpack:
-  - "**/*.node"
+  - '**/*.node'
 
 mac:
   category: public.app-category.finance

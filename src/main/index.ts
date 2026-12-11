@@ -26,6 +26,12 @@ function initializeCore(): void {
 }
 
 function setupContentSecurityPolicy(): void {
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false)
+  })
+  if (typeof session.defaultSession.setPermissionCheckHandler === 'function') {
+    session.defaultSession.setPermissionCheckHandler(() => false)
+  }
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const csp = isDev
       ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*;"
@@ -78,8 +84,19 @@ function createWindow(): void {
   // Block unexpected popups and external navigations
   const allowedRendererUrl = pathToFileURL(join(__dirname, '../renderer/index.html')).href
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  mainWindow.webContents.on('will-attach-webview', (event) => {
+    event.preventDefault()
+  })
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const allowedDev = isDev && process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL)
+    const devUrl = process.env.ELECTRON_RENDERER_URL
+    let allowedDev = false
+    if (isDev && devUrl) {
+      try {
+        allowedDev = new URL(url).origin === new URL(devUrl).origin
+      } catch {
+        allowedDev = false
+      }
+    }
     const allowedProd = url === allowedRendererUrl || url.startsWith(`${allowedRendererUrl}#`)
     if (!allowedDev && !allowedProd) {
       event.preventDefault()
@@ -166,7 +183,7 @@ if (!gotLock) {
       database,
       vault,
       service,
-      onDatabaseRestored: () => {
+      restartApplication: () => {
         vault?.destroy()
         app.relaunch()
         app.exit(0)

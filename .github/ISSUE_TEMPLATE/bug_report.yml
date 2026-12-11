@@ -1,7 +1,7 @@
 name: Relato de Bug
 description: Reporte um erro ou comportamento inesperado no NotaDesk.
-title: "[Bug]: "
-labels: ["bug"]
+title: '[Bug]: '
+labels: ['bug']
 body:
   - type: markdown
     attributes:

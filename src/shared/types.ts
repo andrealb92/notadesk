@@ -302,7 +302,11 @@ export interface NotadeskApi {
   openNoteDanfse: (noteId: string) => Promise<IpcResult<{ filePath: string }>>
   downloadNoteDanfse: (noteId: string) => Promise<IpcResult<BackupResult>>
   openPublicConsultation: (accessKey: string, environment?: AppEnvironment) => Promise<IpcResult<void>>
-  exportMonthlyZip: (emitterId: string, month: string, environment?: AppEnvironment) => Promise<IpcResult<ExportMonthResult>>
+  exportMonthlyZip: (
+    emitterId: string,
+    month: string,
+    environment?: AppEnvironment
+  ) => Promise<IpcResult<ExportMonthResult>>
 
   // Database backup & restore
   exportDatabaseBackup: () => Promise<IpcResult<BackupResult>>
