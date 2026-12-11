@@ -19,8 +19,35 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afetada
+      options:
+        - Emitir / DPS
+        - Notas (consulta, XML, DANFSe)
+        - Cancelamento e reconciliação
+        - Tomadores / modelos de serviço
+        - Configurações, cofre e backup
+        - Exportação contábil
+        - Documentação / usabilidade geral
+        - Outro
+
   - type: textarea
     id: references
     attributes:
       label: Referências adicionais (opcional)
       description: Links para Notas Técnicas da NFS-e Nacional, documentação do Padrão Nacional ou alternativas consideradas.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas (opcional)
+      description: Descreva soluções alternativas que você já avaliou e por que a proposta acima é melhor.
+
+  - type: checkboxes
+    id: safety-check
+    attributes:
+      label: Confirmação de privacidade e segurança
+      options:
+        - label: Confirmo que NÃO anexei arquivos `.pfx`/`.p12`, senhas, bancos `.db` ou dados fiscais reais/sensíveis nesta sugestão.
