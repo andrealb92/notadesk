@@ -71,3 +71,9 @@ npm run audit:public # auditoria de publicação (obrigatória antes de commit)
 Configurações manuais do GitHub, rotina de revisão e resposta a incidente vazado estão em
 [docs/seguranca-do-repositorio.md](docs/seguranca-do-repositorio.md). Vulnerabilidades: ver
 [SECURITY.md](SECURITY.md), nunca issue pública.
+
+## Documentação
+
+Índice em [docs/README.md](docs/README.md): [Guia de uso](docs/guia-de-uso.md) (usuário final) e
+[Arquitetura](docs/arquitetura.md) (fronteiras, cofre, fluxos fiscais, modelo de dados e modelo de ameaças). Ao mudar
+comportamento visível ao usuário ou regra fiscal, atualize o documento correspondente no mesmo PR.

@@ -1,7 +1,10 @@
 # Segurança do repositório (público)
 
 Checklist para manter este repositório público sem expor segredo, dado fiscal ou material pessoal. Complementa
-[SECURITY.md](../SECURITY.md) e [CONTRIBUTING.md](../CONTRIBUTING.md).
+[SECURITY.md](../SECURITY.md) e [CONTRIBUTING.md](../CONTRIBUTING.md). Para o desenho de segurança do aplicativo
+(fronteiras, cofre, modelo de ameaças), veja [arquitetura.md](./arquitetura.md#modelo-de-ameaças-e-controles); para
+o fluxo de uso com backups, veja o [guia de uso](./guia-de-uso.md#13-backup-e-restauração). Índice de toda a
+documentação em [docs/README.md](./README.md).
 
 O que é automático **não** depende de memória: o hook de pré-commit e o job `security` do CI bloqueiam arquivos
 proibidos e segredos no histórico. O que é configuração de plataforma está abaixo e precisa ser conferido no GitHub.
