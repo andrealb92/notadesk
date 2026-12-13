@@ -50,6 +50,13 @@ const api: NotadeskApi = {
   // Fiscal Notes
   listNotes: (filter) => ipcRenderer.invoke('notes:list', filter),
   getNote: (noteId) => ipcRenderer.invoke('notes:get', noteId),
+  onNotesAutoUpdated: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, noteIds: string[]): void => listener(noteIds)
+    ipcRenderer.on('notes:auto-updated', handler)
+    return () => {
+      ipcRenderer.removeListener('notes:auto-updated', handler)
+    }
+  },
   emitNote: (input) => ipcRenderer.invoke('notes:emit', input),
   reconcileNote: (noteId) => ipcRenderer.invoke('notes:reconcile', noteId),
   cancelNote: (input) => ipcRenderer.invoke('notes:cancel', input),
@@ -64,6 +71,10 @@ const api: NotadeskApi = {
   // Database backup & restore
   exportDatabaseBackup: () => ipcRenderer.invoke('db:export-backup'),
   restoreDatabaseBackup: () => ipcRenderer.invoke('db:restore-backup'),
+
+  // Updates
+  checkForUpdates: () => ipcRenderer.invoke('app:check-update'),
+  openReleasePage: (url) => ipcRenderer.invoke('app:open-release-page', url),
 
   // Platform
   getPlatform: () => process.platform

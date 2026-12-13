@@ -595,6 +595,46 @@ describe('NotaDeskService end-to-end fiscal workflow', () => {
     localDb.close()
   })
 
+  it('selects only old processing notes for background reconciliation, oldest first and limited', () => {
+    const localDb = new LocalDatabase(':memory:')
+    const vault = new LocalVault(localDb.db, createMockSafeStorage())
+    const { pfx, password } = generateTestPfx(`EMPRESA TESTE LTDA:${VALID_CNPJ}`)
+    const service = new NotaDeskService(localDb.db, vault, new SefinClient())
+
+    const emitter = service.createEmitter({
+      name: 'Empresa Teste LTDA',
+      document: VALID_CNPJ,
+      cityCode: '3550308',
+      serviceItem: '010701',
+      simplesOption: '3',
+      pfxBase64: pfx.toString('base64'),
+      pfxPassword: password
+    })
+
+    const insert = localDb.db.prepare(
+      `INSERT INTO fiscal_notes (
+        id, emitter_id, environment, status, dps_id, dps_serie, dps_number,
+        amount_cents, description, service_item, taker_name, taker_document, created_at, updated_at
+      ) VALUES (?, ?, 'homologation', ?, ?, '2', ?, 10000, 'Serviço', '010701', 'Cliente', ?, ?, ?)`
+    )
+    const now = Date.now()
+    const old = new Date(now - 10 * 60_000).toISOString()
+    const older = new Date(now - 20 * 60_000).toISOString()
+    const fresh = new Date(now - 60_000).toISOString()
+
+    insert.run('n-old', emitter.id, 'processing', 'DPS-OLD', 1, VALID_CPF, old, old)
+    insert.run('n-older', emitter.id, 'processing', 'DPS-OLDER', 2, VALID_CPF, older, older)
+    insert.run('n-fresh', emitter.id, 'processing', 'DPS-FRESH', 3, VALID_CPF, fresh, fresh)
+    insert.run('n-issued', emitter.id, 'issued', 'DPS-ISSUED', 4, VALID_CPF, older, older)
+
+    const pending = service.listPendingReconciliation(5 * 60_000, 5)
+    expect(pending.map((note) => note.id)).toEqual(['n-older', 'n-old'])
+    expect(service.listPendingReconciliation(5 * 60_000, 1).map((note) => note.id)).toEqual(['n-older'])
+
+    vault.destroy()
+    localDb.close()
+  })
+
   it('rejects oversized decompressed payloads (> 10 MiB) in decodeXmlGzipBase64', () => {
     const validXml = '<NFSe><infNFSe><nNFSe>123</nNFSe></infNFSe></NFSe>'
     const validGzipB64 = gzipSync(Buffer.from(validXml, 'utf8')).toString('base64')

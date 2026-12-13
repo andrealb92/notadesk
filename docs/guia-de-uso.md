@@ -120,6 +120,8 @@ Isso acontece quando a resposta da SEFIN não pôde ser classificada com seguran
 2. Se a DPS existir na SEFIN, a nota vira **Emitida** e o XML é baixado.
 3. Se a SEFIN retornar 404, o app aguarda a **janela de segurança de 15 minutos** desde a criação da nota antes de concluir que ela não foi registrada. Dentro da janela, tente de novo mais tarde; depois dela, a nota é marcada como rejeitada e pode ser reemitida com segurança (use **Clonar/Reemitir**).
 
+Além do botão, o NotaDesk reconcilia notas em processamento **automaticamente em segundo plano**: com o app aberto e o cofre desbloqueado, notas em `processing` há mais de 5 minutos são consultadas a cada 10 minutos, e a lista é atualizada sozinha quando o status muda. O comportamento é o mesmo da reconciliação manual e nunca reemite a nota.
+
 Não emita uma segunda nota “igual” enquanto a primeira estiver em processamento.
 
 ---

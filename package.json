@@ -1,6 +1,6 @@
 {
   "name": "notadesk",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Aplicativo desktop open-source e local-first para emissão, consulta, download e cancelamento de NFS-e no Padrão Nacional (SEFIN Nacional).",
   "author": "NotaDesk Contributors",
   "license": "MIT",

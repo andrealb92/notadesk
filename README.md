@@ -36,7 +36,7 @@ Aplicativo desktop **open-source (licença MIT)**, **local-first** e multiplataf
 
 - **Comunicação direta com a SEFIN Nacional e o ADN** via mTLS (TLS 1.2) da sua máquina para `sefin.nfse.gov.br` / `adn.nfse.gov.br` — em Produção e em Homologação (Produção Restrita).
 - **DPS montada e assinada (XMLDSig)** com a biblioteca [`open-nfse`](https://github.com/fm-s/open-nfse), com suporte a emissor **CNPJ e CPF**, tomador **CPF e CNPJ** e regras de `totTrib` para **Não Optante**, **MEI** e **ME/EPP (Simples Nacional)**.
-- **Anti-duplicidade e reconciliação:** reserva atômica do número de DPS (`nDPS`), gravação prévia em estado `processing` e reconciliação via `GET /dps/{dps_id}` + `GET /nfse/{chave}` — com janela de segurança de 15 minutos antes de reemitir, para não gerar nota duplicada quando a comunicação falha no meio do caminho.
+- **Anti-duplicidade e reconciliação:** reserva atômica do número de DPS (`nDPS`), gravação prévia em estado `processing` e reconciliação via `GET /dps/{dps_id}` + `GET /nfse/{chave}` — manual ou automática em segundo plano, com janela de segurança de 15 minutos antes de reemitir, para não gerar nota duplicada quando a comunicação falha no meio do caminho.
 - **Cancelamento oficial (evento `101101`)** assinado com o certificado A1, com justificativa codificada (`Erro na emissão`, `Serviço não prestado` ou `Outros`) e verificação idempotente na SEFIN.
 
 ### Consulta e documentos
@@ -114,7 +114,7 @@ As regras de `totTrib` seguem as validações da SEFIN (E0710/E0712/E0713): MEI 
 
 O NotaDesk foi desenhado para **não depender de nenhum servidor além dos endpoints oficiais da SEFIN/ADN**:
 
-- **Zero nuvem, zero telemetria:** não há backend, analytics, crash reporting nem envio de dados a terceiros. O único tráfego de rede é o mTLS direto para `sefin.nfse.gov.br` / `adn.nfse.gov.br` (e os ambientes de produção restrita). O renderer (`src/renderer`) não acessa rede nem Node — a CSP de produção tem `connect-src 'none'`.
+- **Zero nuvem, zero telemetria:** não há backend, analytics, crash reporting nem envio de dados a terceiros. O único tráfego de rede é o mTLS direto para `sefin.nfse.gov.br` / `adn.nfse.gov.br` (e os ambientes de produção restrita), além da verificação **manual** de atualização em `api.github.com` (Configurações → Verificar atualizações), que não envia dado fiscal nem identificador de usuário. O renderer (`src/renderer`) não acessa rede nem Node — a CSP de produção tem `connect-src 'none'`.
 - **Banco local único** em SQLite (`node:sqlite`, modo WAL, permissão `0600`), em `notadesk.db` dentro da pasta de dados do usuário do sistema operacional.
 - **Certificado em repouso cifrado:** o arquivo A1 e a senha são cifrados com **AES-256-GCM**; a chave mestra é protegida pelo **cofre nativo do SO** (`safeStorage`: Keychain no macOS, DPAPI no Windows, Secret Service/`libsecret` no Linux), com a **Senha Mestra** opcional (`scrypt` + bloqueio automático) como camada adicional.
 - **Electron endurecido:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP estrita, validação de origem de cada chamada IPC e validação `zod` de todas as entradas no processo principal.

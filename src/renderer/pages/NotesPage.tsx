@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Archive,
   Check,
@@ -100,6 +100,27 @@ export function NotesPage({
 
   useEffect(() => {
     loadNotes()
+  }, [loadNotes])
+
+  // Reconciliação automática em background (processo principal) avisa quando o status mudou.
+  const selectedNoteIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    selectedNoteIdRef.current = selectedNote?.id ?? null
+  }, [selectedNote?.id])
+
+  useEffect(() => {
+    return api.onNotesAutoUpdated((noteIds) => {
+      void loadNotes()
+      const currentId = selectedNoteIdRef.current
+      if (currentId && noteIds.includes(currentId)) {
+        api
+          .getNote(currentId)
+          .then((found) => {
+            if (found) setSelectedNote(found)
+          })
+          .catch(() => {})
+      }
+    })
   }, [loadNotes])
 
   useEffect(() => {
