@@ -59,6 +59,12 @@ function derivePassphraseKey(passphrase: string, storedSalt: string): Buffer {
   return scryptSync(passphrase, salt, 32, SCRYPT_PARAMS_V1)
 }
 
+/**
+ * Verificador da Senha Mestra: hash do **output do KDF** (scrypt), não da senha.
+ * Todo o custo de força bruta está no scrypt (N=65536); este SHA-256 apenas permite
+ * comparar a chave derivada em tempo constante antes de decifrar a chave mestra.
+ * (O alerta CodeQL js/insufficient-password-hash é falso positivo — ver advisory.)
+ */
 function computeVerifier(derivedKey: Buffer): string {
   return createHash('sha256').update(derivedKey).update('notadesk-vault-verifier-v1').digest('base64')
 }
