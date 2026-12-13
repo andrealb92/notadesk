@@ -27,6 +27,7 @@ npm run typecheck
 npm run lint
 npm run format:check
 npm test
+npm run test:coverage # relatório de cobertura (text + html em coverage/)
 npm run build
 npm run audit:public # auditoria de publicação (obrigatória antes de commit)
 ```
@@ -74,6 +75,7 @@ Configurações manuais do GitHub, rotina de revisão e resposta a incidente vaz
 
 ## Documentação
 
-Índice em [docs/README.md](docs/README.md): [Guia de uso](docs/guia-de-uso.md) (usuário final) e
-[Arquitetura](docs/arquitetura.md) (fronteiras, cofre, fluxos fiscais, modelo de dados e modelo de ameaças). Ao mudar
-comportamento visível ao usuário ou regra fiscal, atualize o documento correspondente no mesmo PR.
+Índice em [docs/README.md](docs/README.md): [Guia de uso](docs/guia-de-uso.md) (usuário final),
+[Arquitetura](docs/arquitetura.md) (fronteiras, cofre, fluxos fiscais, modelo de dados e modelo de ameaças) e
+[Release](docs/release.md) (processo, assinatura e atualização). Mudança visível ao usuário ou regra fiscal precisa
+atualizar o documento correspondente **e** o [CHANGELOG.md](CHANGELOG.md) no mesmo PR.

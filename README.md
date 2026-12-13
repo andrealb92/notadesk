@@ -180,6 +180,7 @@ npm run typecheck    # TypeScript: processo principal/preload e renderer
 npm run lint         # ESLint em todo o repositório
 npm run format:check # Prettier em modo verificação (correção: npm run format)
 npm test             # Vitest (unitários/integração locais, com dados sintéticos)
+npm run test:coverage # Vitest com relatório de cobertura (text + html em coverage/)
 npm run audit:public # auditoria anti-vazamento (obrigatória antes de commit/PR)
 npm run build        # build de produção (electron-vite)
 
@@ -234,6 +235,13 @@ Contribuições são muito bem-vindas — bugs, documentação, testes e melhori
 2. Mantenha PRs pequenos e focados, com testes para toda regra fiscal ou de segurança alterada (com referência à Nota Técnica aplicável).
 3. Rode `lint`, `format:check`, `typecheck`, `test` e `audit:public` localmente.
 4. **Nunca** inclua certificado, senha, banco, backup ou dado fiscal real nos commits — o hook de pré-commit e o CI de segurança bloqueiam esses arquivos (veja [docs/seguranca-do-repositorio.md](./docs/seguranca-do-repositorio.md)).
+
+---
+
+## Changelog
+
+O histórico de versões está em [CHANGELOG.md](./CHANGELOG.md). O processo de release (versão, tag, checksums,
+assinatura e política de atualização) está em [docs/release.md](./docs/release.md).
 
 ---
 
