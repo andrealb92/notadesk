@@ -592,6 +592,20 @@ export class NotaDeskService {
     return row ? mapNote(row) : null
   }
 
+  /**
+   * Notas em `processing` antigas o suficiente para reconciliar em background.
+   * Ignora as recém-criadas para não competir com a transmissão em andamento.
+   */
+  public listPendingReconciliation(maxAgeMs: number, limit = 5): FiscalNote[] {
+    const cutoff = new Date(Date.now() - maxAgeMs).toISOString()
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM fiscal_notes WHERE status = 'processing' AND created_at <= ? ORDER BY created_at ASC LIMIT ?`
+      )
+      .all(cutoff, limit) as unknown as FiscalNoteRow[]
+    return rows.map(mapNote)
+  }
+
   private getNoteRow(noteId: string): FiscalNoteRow {
     const row = this.db.prepare('SELECT * FROM fiscal_notes WHERE id = ?').get(noteId) as unknown as
       FiscalNoteRow | undefined

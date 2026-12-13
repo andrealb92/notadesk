@@ -253,6 +253,13 @@ export interface IpcResult<T> {
   error?: string
 }
 
+export interface UpdateCheckResult {
+  currentVersion: string
+  latestVersion: string
+  available: boolean
+  releaseUrl: string
+}
+
 export interface NotadeskApi {
   // Vault & App Settings
   getVaultStatus: () => Promise<VaultStatus>
@@ -295,6 +302,7 @@ export interface NotadeskApi {
   // Fiscal Notes
   listNotes: (filter: ListNotesFilter) => Promise<FiscalNote[]>
   getNote: (noteId: string) => Promise<FiscalNote | null>
+  onNotesAutoUpdated: (listener: (noteIds: string[]) => void) => () => void
   emitNote: (input: EmitNoteInput) => Promise<IpcResult<FiscalNote>>
   reconcileNote: (noteId: string) => Promise<IpcResult<FiscalNote>>
   cancelNote: (input: CancelNoteInput) => Promise<IpcResult<FiscalNote>>
@@ -311,6 +319,10 @@ export interface NotadeskApi {
   // Database backup & restore
   exportDatabaseBackup: () => Promise<IpcResult<BackupResult>>
   restoreDatabaseBackup: () => Promise<IpcResult<BackupResult>>
+
+  // Updates
+  checkForUpdates: () => Promise<IpcResult<UpdateCheckResult>>
+  openReleasePage: (url: string) => Promise<IpcResult<void>>
 
   // Platform info
   getPlatform: () => string

@@ -4,16 +4,27 @@ import {
   CheckCircle2,
   Database,
   Download,
+  ExternalLink,
   FileKey2,
   Lock,
   Moon,
+  RefreshCw,
   Shield,
   Sun,
   Trash2,
   Upload,
   Wifi
 } from 'lucide-react'
-import type { AppTheme, ConnectionTestResult, Emitter, SimplesOption, SimplesRegime, VaultStatus } from '@shared/types'
+import type {
+  AppTheme,
+  ConnectionTestResult,
+  Emitter,
+  SimplesOption,
+  SimplesRegime,
+  UpdateCheckResult,
+  VaultStatus
+} from '@shared/types'
+import { APP_VERSION } from '@shared/version'
 import { api } from '@/lib/api'
 import { daysUntil, digitsOnly, formatCpfCnpj, formatDateShort } from '@/lib/format'
 import { Button, Card, Field, Input, Modal, Select } from '@/components/ui/primitives'
@@ -74,6 +85,11 @@ export function SettingsPage({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deletingEmitter, setDeletingEmitter] = useState(false)
+
+  // Update check (manual, sem telemetria)
+  const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'done' | 'error'>('idle')
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null)
+  const [updateError, setUpdateError] = useState<string | null>(null)
 
   useEffect(() => {
     setAutoLockMinutes(String(vaultStatus.autoLockMinutes))
@@ -263,6 +279,37 @@ export function SettingsPage({
     const res = await api.restoreDatabaseBackup()
     if (!res.ok) {
       setBackupMsg({ type: 'err', text: res.error ?? 'Erro ao restaurar backup.' })
+    }
+  }
+
+  async function handleCheckUpdates(): Promise<void> {
+    setUpdateStatus('checking')
+    setUpdateError(null)
+    setUpdateResult(null)
+    try {
+      const res = await api.checkForUpdates()
+      if (!res.ok || !res.data) {
+        setUpdateStatus('error')
+        setUpdateError(res.error ?? 'Não foi possível verificar atualizações agora.')
+        return
+      }
+      setUpdateResult(res.data)
+      setUpdateStatus('done')
+    } catch (err) {
+      setUpdateStatus('error')
+      setUpdateError(err instanceof Error ? err.message : 'Não foi possível verificar atualizações agora.')
+    }
+  }
+
+  async function handleOpenReleasePage(url: string): Promise<void> {
+    setUpdateError(null)
+    try {
+      const res = await api.openReleasePage(url)
+      if (!res.ok) {
+        setUpdateError(res.error ?? 'Não foi possível abrir a página da release.')
+      }
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Não foi possível abrir a página da release.')
     }
   }
 
@@ -530,6 +577,46 @@ export function SettingsPage({
             {certMsg.text}
           </p>
         )}
+      </Card>
+
+      {/* Updates */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[var(--fg)]">Atualizações</h2>
+            <p className="text-[12px] text-[var(--fg-muted)] mt-0.5 tabular-nums">
+              Versão atual: v{APP_VERSION}. A verificação é manual, consulta só a API pública de releases do GitHub e
+              não envia dados fiscais nem identificador de usuário.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={updateStatus === 'checking'}
+            onClick={() => void handleCheckUpdates()}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${updateStatus === 'checking' ? 'animate-spin' : ''}`} />
+            {updateStatus === 'checking' ? 'Verificando...' : 'Verificar atualizações'}
+          </Button>
+        </div>
+
+        {updateStatus === 'done' && updateResult && updateResult.available && (
+          <div className="p-3 rounded-lg border text-[12px] flex flex-wrap items-center justify-between gap-3 bg-emerald-500/10 border-emerald-500/20 text-emerald-800 dark:text-emerald-300">
+            <span>Nova versão v{updateResult.latestVersion} disponível.</span>
+            <Button size="sm" onClick={() => void handleOpenReleasePage(updateResult.releaseUrl)}>
+              <ExternalLink className="w-3.5 h-3.5" />
+              Abrir release
+            </Button>
+          </div>
+        )}
+
+        {updateStatus === 'done' && updateResult && !updateResult.available && (
+          <p className="text-[12px] text-emerald-700 dark:text-emerald-400">
+            Você está na versão mais recente (v{updateResult.currentVersion}).
+          </p>
+        )}
+
+        {updateError && <p className="text-[12px] text-red-600 dark:text-red-400">{updateError}</p>}
       </Card>
 
       {/* Security & Appearance */}

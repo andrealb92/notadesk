@@ -3,10 +3,14 @@
 Todas as mudanças relevantes do NotaDesk. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.1.0] - 2026-12-13
 
 ### Adicionado
 
+- **Verificação manual de atualização** em Configurações → "Verificar atualizações": consulta a API pública de
+  releases do GitHub, compara a versão e abre a página da release. Sem telemetria, sem chamada automática.
+- **Reconciliação automática** de notas em `processing` em segundo plano (a cada 10 minutos, com o cofre
+  desbloqueado), atualizando a lista de notas quando o status muda.
 - Script de auditoria de publicação (`npm run audit:public`), hook de pré-commit e job `security` no CI com gitleaks.
 - ESLint, Prettier e checagem de formatação no CI.
 - Cobertura de testes (`npm run test:coverage`) e testes de `extractCertificateInfo`.

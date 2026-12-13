@@ -24,6 +24,7 @@ import { parseSampleNoteBuffer } from './nfse/import-sample'
 import { ENDPOINTS } from './nfse/sefin'
 import type { NotaDeskService } from './nfse/service'
 import type { LocalVault } from './security/vault'
+import { checkForUpdate, isReleaseUrl } from './updates'
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const MAX_BASE64_LEN = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 16
@@ -725,6 +726,25 @@ export function registerIpcHandlers(deps: {
       }
       restartApplication()
       return { filePath: sourcePath }
+    })
+  )
+
+  // -------------------- UPDATES --------------------
+
+  handleTrusted('app:check-update', () =>
+    safeInvoke(async () => {
+      requireUnlocked()
+      return checkForUpdate()
+    })
+  )
+
+  handleTrusted('app:open-release-page', (_e, url: unknown) =>
+    safeInvoke(async () => {
+      const parsed = z.url().max(300).parse(url)
+      if (!isReleaseUrl(parsed)) {
+        throw new Error('Endereço de release inválido.')
+      }
+      await shell.openExternal(parsed)
     })
   )
 }

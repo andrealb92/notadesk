@@ -158,6 +158,8 @@ A DPS segue o escopo atual: `cLocPrestacao = cLocEmi`, `tribISSQN = OperacaoTrib
 2. Se a SEFIN responder **404**: antes de 15 minutos da criação, mantém `processing` com o tempo restante na mensagem; após a janela (`RECONCILE_404_WINDOW_MS`), marca `rejected` com a orientação de que pode reemitir com segurança;
 3. Outros status: grava a mensagem de erro formatada e mantém `processing`.
 
+Além do comando manual, o processo principal roda uma varredura periódica (`startAutoReconciliation` em [`src/main/index.ts`](../src/main/index.ts)): a cada 10 minutos, com o cofre desbloqueado, pega até 5 notas `processing` criadas há mais de 5 minutos, chama o mesmo `reconcileNote` e envia `notes:auto-updated` ao renderer para recarregar a lista. Ela não reemite nem altera o `nDPS`.
+
 ---
 
 ## Cancelamento

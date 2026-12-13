@@ -14,6 +14,9 @@ let service: NotaDeskService | null = null
 
 const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_RENDERER_URL)
 
+const AUTO_RECONCILE_INTERVAL_MS = 10 * 60 * 1000
+const AUTO_RECONCILE_MIN_AGE_MS = 5 * 60 * 1000
+
 function initializeCore(): void {
   const dbPath = join(app.getPath('userData'), 'notadesk.db')
   database = new LocalDatabase(dbPath)
@@ -44,6 +47,39 @@ function setupContentSecurityPolicy(): void {
       }
     })
   })
+}
+
+function startAutoReconciliation(): void {
+  let running = false
+
+  const timer = setInterval(async () => {
+    if (running || !service || !vault || vault.isLocked()) return
+    running = true
+    try {
+      const pending = service.listPendingReconciliation(AUTO_RECONCILE_MIN_AGE_MS, 5)
+      const changed: string[] = []
+
+      for (const note of pending) {
+        if (vault.isLocked()) break
+        try {
+          const updated = await service.reconcileNote(note.id)
+          if (updated.status !== note.status || updated.updatedAt !== note.updatedAt) {
+            changed.push(updated.id)
+          }
+        } catch {
+          // Falha transitória na SEFIN: a próxima rodada tenta novamente.
+        }
+      }
+
+      if (changed.length > 0 && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('notes:auto-updated', changed)
+      }
+    } finally {
+      running = false
+    }
+  }, AUTO_RECONCILE_INTERVAL_MS)
+
+  timer.unref?.()
 }
 
 function createWindow(): void {
@@ -191,6 +227,7 @@ if (!gotLock) {
     })
 
     createWindow()
+    startAutoReconciliation()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
