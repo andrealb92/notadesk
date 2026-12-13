@@ -9,6 +9,14 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts']
+    include: ['tests/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      reportsDirectory: 'coverage',
+      include: ['src/main/nfse/**/*.ts', 'src/main/db/**/*.ts', 'src/main/security/**/*.ts', 'src/shared/**/*.ts'],
+      // index.ts/ipc.ts dependem do runtime do Electron e são cobertos por testes manuais/e2e.
+      exclude: ['src/main/nfse/sefin.ts']
+    }
   }
 })
