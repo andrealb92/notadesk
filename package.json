@@ -70,7 +70,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "prettier": "^3.10.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
